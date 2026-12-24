@@ -11,6 +11,28 @@
  */
 import type { InvokeRetryMetadata } from "./retry.ts";
 
+/**
+ * Every fixed string discriminant an SDK error can carry.
+ *
+ * `code` and `kind` fields are stable machine-readable labels for a UI, a
+ * metrics dimension or a docs table. The tuple is frozen and exported from the
+ * package root so a consumer can enumerate the complete set, and
+ * `tests/unit/errors.test.ts` fails if an error class uses a literal that is not
+ * listed here or if `docs/errors.md` drifts from the tuple.
+ */
+export const GUARD_ERROR_CODES = Object.freeze([
+  "signer_timeout",
+  "fee_cap_exceeded",
+  "rate_limited",
+  "telemetry.concurrent_stream",
+  "timeout",
+  "dry_run",
+  "error",
+] as const);
+
+/** Union of the stable error codes exported in {@link GUARD_ERROR_CODES}. */
+export type GuardErrorCode = (typeof GUARD_ERROR_CODES)[number];
+
 const URL_IN_TEXT = /https?:\/\/[^\s"'`<>]+/gi;
 
 /**
