@@ -26,6 +26,7 @@ import {
   SigningError,
   SimulationError,
   guardErrorToJSON,
+  redactedErrorMessage,
   type GuardErrorJSON,
 } from "./errors.ts";
 import { invoke, RpcTimeoutError, type InvokeDryRunVerdict, type InvokeOutcome } from "./invoke.ts";
@@ -321,6 +322,12 @@ export interface HeartbeatHandle {
    * `reason: "timeout"` / `"aborted"` and `settled: false` instead of hanging
    * on a transport that ignores cancellation. No beat is scheduled or sent
    * after the call.
+   *
+   * Calling `stop()` again — concurrently or after it resolved — returns the
+   * same shared result (or, for an already-aborted handle, a resolved
+   * `{ reason: "completed", settled: true }`), never rejects and starts no
+   * extra beat. Stopping after a fatal beat error still resolves with the
+   * documented result; failures are reported through `onError`, not `stop()`.
    */
   stop(options?: HeartbeatStopOptions): Promise<HeartbeatStopResult>;
   /** Epoch ms of the last successfully submitted beat, or `null`. */
@@ -871,7 +878,7 @@ function fullJitterDelay(attempt: number, options: ResolvedHeartbeatRetry): numb
 
 /** A one-line rendering of a failure, for the retry warning. */
 function describeFailure(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  return redactedErrorMessage(error);
 }
 
 /** Warning callbacks are diagnostics only; a broken one must not stop the loop. */
